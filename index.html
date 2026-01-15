@@ -1,42 +1,68 @@
-<!DOCTYPE html>
-<html>
-<head>
 <meta charset="UTF-8">
-<title>鯨類生息条件データベース</title>
+<div id="app">
+  <!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8"> <title>鯨類データベース</title>
 </head>
 <body>
-<h1>海域検索</h1>
+...
+  <h1>鯨類生息条件データベース</h1>
+  <p>調査したい海域を選択してください。その海域の「要求スペック」を満たす鯨類を表示します。</p>
+  
+  <select id="areaSelect">
+    <option value="">海域を選択...</option>
+  </select>
+  <button onclick="checkHabitat()">照合開始</button>
 
-<select id="seaSelect">
-  <option value="南極海">南極海</option>
-  <option value="北太平洋">北太平洋</option>
-</select>
-
-<button onclick="search()">検索</button>
-
-<ul id="result"></ul>
+  <div id="result" style="margin-top: 20px; border: 1px solid #ccc; padding: 10px; display: none;">
+    <h2 id="areaName"></h2>
+    <p><strong>海域からの要求スペック:</strong> <span id="areaSpecs"></span></p>
+    <hr>
+    <h3>生息可能な鯨類 (適合者):</h3>
+    <ul id="whaleList"></ul>
+  </div>
+</div>
 
 <script>
-const data = {
-  "南極海": [
-    {name:"シロナガスクジラ", score:95},
-    {name:"シャチ", score:40}
-  ],
-  "北太平洋": [
-    {name:"シャチ", score:90}
-  ]
-};
+  // 1. 起動時に海域リストを読み込む
+  fetch('http://localhost:3000/api/areas')
+    .then(res => res.json())
+    .then(data => {
+      const select = document.getElementById('areaSelect');
+      data.forEach(area => {
+        const option = document.createElement('option');
+        option.value = area.id;
+        option.textContent = area.name;
+        select.appendChild(option);
+      });
+    });
 
-function search() {
-  const sea = document.getElementById("seaSelect").value;
-  const result = document.getElementById("result");
-  result.innerHTML = "";
-  data[sea].forEach(w => {
-    const li = document.createElement("li");
-    li.textContent = `${w.name}（適合度 ${w.score}）`;
-    result.appendChild(li);
-  });
-}
+  // 2. 照合ボタンを押した時の処理
+  async function checkHabitat() {
+    const areaId = document.getElementById('areaSelect').value;
+    if(!areaId) return alert("海域を選んでください");
+
+    const res = await fetch(`http://localhost:3000/api/match/${areaId}`);
+    const data = await res.json();
+
+    const resultDiv = document.getElementById('result');
+    const whaleList = document.getElementById('whaleList');
+    
+    resultDiv.style.display = 'block';
+    document.getElementById('areaName').textContent = data.area_info.name;
+    document.getElementById('areaSpecs').textContent = 
+      `水深${data.area_info.required_depth}m以上, 水温${data.area_info.required_temp_min}℃以上, 餌:${data.area_info.prey_type}`;
+    
+    whaleList.innerHTML = '';
+    if (data.matched_whales.length === 0) {
+      whaleList.innerHTML = '<li>⚠️ この過酷な環境に適合できる鯨類はデータに存在しません。</li>';
+    } else {
+      data.matched_whales.forEach(whale => {
+        const li = document.createElement('li');
+        li.textContent = `✅ ${whale.name} (潜水能力: ${whale.max_depth}m, 食性: ${whale.diet_type})`;
+        whaleList.appendChild(li);
+      });
+    }
+  }
 </script>
-</body>
-</html>
