@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>鯨類生息条件データベース</title>
+</head>
+<body>
+<h1>海域検索</h1>
+
+<select id="seaSelect">
+  <option value="南極海">南極海</option>
+  <option value="北太平洋">北太平洋</option>
+</select>
+
+<button onclick="search()">検索</button>
+
+<ul id="result"></ul>
+
+<script>
+const data = {
+  "南極海": [
+    {name:"シロナガスクジラ", score:95},
+    {name:"シャチ", score:40}
+  ],
+  "北太平洋": [
+    {name:"シャチ", score:90}
+  ]
+};
+
+function search() {
+  const sea = document.getElementById("seaSelect").value;
+  const result = document.getElementById("result");
+  result.innerHTML = "";
+  data[sea].forEach(w => {
+    const li = document.createElement("li");
+    li.textContent = `${w.name}（適合度 ${w.score}）`;
+    result.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
